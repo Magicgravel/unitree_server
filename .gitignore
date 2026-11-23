@@ -6,3 +6,4 @@
 .vscode
 venv
 .venv
+MUJOCO_LOG.TXT

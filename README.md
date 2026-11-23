@@ -6,9 +6,9 @@ Unitree 机器人服务端：对外提供 RPC 服务，把 `unitree_sdk2` 的高
 unitree_sdk(提供高层接口，客户端调用) <---> unitree_server(模拟PC1服务端，处理接口调用) <---> unitree_mujoco(机器人仿真) 或 unitree_robot(实机)
 ```
 
-支持：Unitree G1
+支持：Unitree G1、Go2
 
-计划支持：Unitree Go2、Unitree R1
+计划支持：Unitree R1
 
 ## 功能
 
@@ -28,6 +28,7 @@ unitree_sdk(提供高层接口，客户端调用) <---> unitree_server(模拟PC1
 unitree_server/
 ├── unitree_server.py            # 服务入口
 ├── robot/
+│   ├── common  # TODO
 │   ├── g1/
 │   │   ├── loco/                    # 运动控制服务
 │   │   │   ├── g1_loco_server.py        #   RPC 服务端

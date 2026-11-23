@@ -24,6 +24,7 @@ Unitree 机器人服务入口 (Unitree Robot Server Entry Point).
 """
 
 import argparse
+import yaml
 import signal
 import threading
 
@@ -40,47 +41,23 @@ from robot.go2.wireless_controller.wireless_controller_server import Go2Wireless
 # 目前仅实现了 G1/Go2 的服务端, 后续可扩展 H2/R1 等机型
 SUPPORTED_ROBOTS = ("g1", "go2")
 
-def build_parser():
+def build_parser(config):
     parser = argparse.ArgumentParser(
         description="Unitree robot RPC server entry point.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    parser.add_argument(
-        "--domain_id", type=int, default=1, help="DDS 域 ID (domain id)"
-    )
-    parser.add_argument(
-        "--interface", type=str, default="lo", help="连接机器人的网卡名称"
-    )
-    parser.add_argument(
-        "--sim", action="store_true", help="打开 unitree_mujoco 仿真"
-    )
-    parser.add_argument(
-        "--robot", type=str, default="g1", choices=SUPPORTED_ROBOTS,
-        help="机器人型号",
-    )
-    parser.add_argument(
-        "--joystick", action="store_true", default=False, help="启动使用游戏手柄模拟R3"
-    )
-    parser.add_argument(
-        "--print_scene_info", action="store_true", default=False, help="打印场景信息"
-    )
-    parser.add_argument(
-        "--band", action="store_true", default=False, help="启动虚拟吊绳"
-    )
-    parser.add_argument(
-        "--loco", action="store_true", help="启动运动控制服务"
-    )
-    parser.add_argument(
-        "--audio", action="store_true", help="启动语音播放服务"
-    )
-    parser.add_argument(
-        "--arm", action="store_true", help="启动上肢动作服务"
-    )
+    for config_key in config:
+        parser.add_argument(f"--{config_key}", type=type(config[config_key]), default=config[config_key])
+    args = parser.parse_args()
+    for config_key in config:
+        config[config_key] = getattr(args, config_key)
     return parser
 
 
 def main():
-    args = build_parser().parse_args()
+    with open("config.yaml", "r") as f:
+        config = yaml.safe_load(f)
+    args = build_parser(config).parse_args()
     context: dict = vars(args).copy()
     
     # 初始化 DDS 通道 (domain id + 网卡)
@@ -89,16 +66,8 @@ def main():
     unitree_mujoco_launcher = None
     if args.sim:
         from unitree_mujoco_launcher import UnitreeMujocoLauncher
-        unitree_mujoco_launcher = UnitreeMujocoLauncher()
-        unitree_mujoco_launcher.config.ROBOT = args.robot
-        unitree_mujoco_launcher.config.DOMAIN_ID = args.domain_id
-        unitree_mujoco_launcher.config.INTERFACE = args.interface
-        unitree_mujoco_launcher.config.USE_JOYSTICK = args.joystick
-        unitree_mujoco_launcher.config.PRINT_SCENE_INFORMATION = args.print_scene_info
-        unitree_mujoco_launcher.config.ENABLE_ELASTIC_BAND = args.band
-        unitree_mujoco_launcher.init()
+        unitree_mujoco_launcher = UnitreeMujocoLauncher(config)
         unitree_mujoco_launcher.start_simulation()
-        
         context['unitree_mujoco_launcher'] = unitree_mujoco_launcher
 
     servers = []
@@ -126,7 +95,7 @@ def main():
             servers.append(arm_server)
             context['arm_server'] = arm_server
             print("[G1ArmActionServer] started, waiting for arm commands...")
-        if args.joystick:
+        if args.use_joystick:
             wireless_controller_server = G1WirelessControllerServer(context)
             wireless_controller_server.Start()
             servers.append(wireless_controller_server)
@@ -139,7 +108,7 @@ def main():
             servers.append(sport_server)
             context['sport_server'] = sport_server
             print("[Go2SportServer] started, waiting for sport commands...")
-        if args.joystick:
+        if args.use_joystick:
             wireless_controller_server = Go2WirelessControllerServer(context)
             wireless_controller_server.Start()
             servers.append(wireless_controller_server)

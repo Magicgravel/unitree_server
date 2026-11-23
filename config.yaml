@@ -1,0 +1,21 @@
+# Robot selection
+robot: "g1"                   # Options: "g1", "go2", "r1"
+
+# DDS Communication
+domain_id: 1                  # DDS domain ID
+interface: "lo"               # Network interface (use "lo" for localhost)
+
+# Simulation
+sim: True                     # Enable simulation mode
+simulator: "mujoco-studio"    # Options: "mujoco", "mujoco-studio", "mjswan"
+
+# Input Control
+use_joystick: False           # Enable joystick control
+
+# Features
+enable_elastic_band: False    # Virtual spring band for certain robots
+
+# Enable Server
+loco: False                   # Enable server for locomotion control
+audio: False                  # Enable server for audio control
+arm: False                    # Enable server for arm control

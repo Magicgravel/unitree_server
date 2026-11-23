@@ -45,6 +45,7 @@ class G1WirelessControllerServer:
         self.key_mapping_loco = {
             "LT + Y": lambda: self.loco_server._OnSetFsmId(json.dumps({"data": FSM_ID.kInvalid})),
             "LT(2s) + B": lambda: self.loco_server._OnSetFsmId(json.dumps({"data": FSM_ID.kPassive})),
+            "LT + up": lambda: self.loco_server._OnSetFsmId(json.dumps({"data": FSM_ID.kFixStand})),
             "RB + RT + X": lambda: self.loco_server._OnSetFsmId(json.dumps({"data": FSM_ID.kWjcgetup})),
             "start.on_pressed": lambda: self.loco_server._OnSetFsmId(json.dumps({"data": FSM_ID.kCpyWalkRun29dofs})),
             
