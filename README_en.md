@@ -1,49 +1,52 @@
 # unitree_server
 
-Unitree robot server: exposes RPC services externally and forwards high-level `unitree_sdk2` interface calls to `unitree_mujoco`.
+Unitree robot server: provides RPC services externally, forwarding high-level interface calls from `unitree_sdk2` to `unitree_mujoco`.
 
 ```
-unitree_sdk (provides high-level interfaces, called by clients) <---> unitree_server (simulates the PC1 server, handles interface calls) <---> unitree_mujoco (robot simulation) or unitree_robot (real robot)
+unitree_sdk (provides high-level interfaces, called by clients) <---> unitree_server (simulates PC1 server, handles interface calls) <---> unitree_mujoco (robot simulation) or unitree_robot (real robot)
 ```
 
-Supported: Unitree G1
+Supported: Unitree G1, Go2
 
-Planned support: Unitree Go2, Unitree R1
+Planned: Unitree R1
 
 ## Features
 
-| G1 Service | Module | Description |
+| G1 Services | Module | Description |
 |------|------|------|
-| Locomotion control (`--loco`) | `G1LocoServer` | Full-body motion control based on FSM + motion policy (ONNX), [policy source](robot/g1/loco/policy/README.md) |
-| Audio playback (`--audio`) | `G1AudioServer` | Receives and plays PCM audio streams (volume control / stop playback) |
-| (In development) Upper-limb actions (`--arm`) | `G1ArmActionServer` | Executes built-in/custom upper-limb actions and retrieves action lists |
+| Locomotion control (`--loco`) | `G1LocoServer` | Full-body locomotion control based on FSM + locomotion policy (ONNX), [policy source](robot/g1/loco/policy/README.md) |
+| Audio playback (`--audio`) | `G1AudioServer` | Receives PCM audio streams and plays them (volume control / stop playback) |
+| (In development) Arm actions (`--arm`) | `G1ArmActionServer` | Execute built-in / custom arm actions, get action list |
 
-| Go2 Service | Module | Description |
+| Go2 Services | Module | Description |
 |------|------|------|
-| (In development) Motion control (`--sport`) | `Go2SportServer` | Full-body motion control based on FSM + motion policy (ONNX), [policy source](robot/go2/loco/policy/README.md) |
+| (In development) Locomotion control (`--sport`) | `Go2SportServer` | Full-body locomotion control based on FSM + locomotion policy (ONNX), [policy source](robot/go2/loco/policy/README.md) |
 
 ## Directory Structure
 
 ```
 unitree_server/
-├── unitree_server.py            # Server entry point
+├── unitree_server.py   # Service entry point
 ├── robot/
+│   ├── common          # Common components
 │   ├── g1/
-│   │   ├── loco/                    # Locomotion control service
-│   │   │   ├── g1_loco_server.py        #   RPC server
-│   │   │   ├── motion.py                #   Motion controllers (MotionController / MoveController)
-│   │   │   ├── config.yaml              #   Locomotion config
-│   │   │   ├── fsm/                     #   Finite state machine
-│   │   │   ├── states/                  #   FSM states (zero torque / damping / fixed posture / walking)
-│   │   │   ├── common/                  #   Simulation / real robot low-level communication and data structures
-│   │   │   └── policy/                  #   Motion policy (ONNX + deploy config)
-│   │   ├── audio/                       # Audio service
-│   │   └── arm/                         # Upper-limb action service (in development)
+│   │   ├── wireless_controller/    # Gamepad control
+│   │   │   └── wireless_controller_server.py
+│   │   ├── loco/                   # Locomotion control service
+│   │   │   ├── g1_loco_server.py       #   RPC server
+│   │   │   ├── motion.py               #   Motion controller (MotionController / MoveController)
+│   │   │   ├── config.yaml             #   Locomotion control configuration
+│   │   │   ├── fsm/                    #   Finite state machine
+│   │   │   ├── states/                 #   FSM states (zero torque / passive / fixed posture / walking)
+│   │   │   ├── common/                 #   Simulation / real-robot low-level communication, data structures
+│   │   │   └── policy/                 #   Locomotion policy (ONNX + deploy config)
+│   │   ├── audio/                  # Audio service
+│   │   └── arm/                    # Arm action service (in development)
 │   ├── go2/
-│   │   └── sport/                   # Motion control service (in development)
+│   │   └── sport/                  # Locomotion control service (in development)
 │   ├── ...
-├── example/                     # Client example scripts
-└── unitree_mujoco/              # Simulation submodule (git submodule)
+├── example/                    # Client example scripts
+└── unitree_mujoco/             # Simulation submodule (git submodule)
 ```
 
 ## Installation
@@ -62,51 +65,66 @@ pip install -r requirements.txt
 # 3. Install unitree_sdk2py
 git clone https://github.com/unitreerobotics/unitree_sdk2_python.git
 pip install -e unitree_sdk2_python
-# If installation fails, see:
+# If you encounter an installation error, see:
 # https://support.unitree.com/home/zh/developer/Python#heading-5
 
-# 4. Fix a bug in unitree_sdk2_python at line 22
+# 4. Fix a code bug in unitree_sdk2_python, at line 22
 sed -i 's/^\(\s*\)self\.__apiBinarySet = {}\s*$/\1self.__apiBinarySet = set()/' unitree_sdk2py/rpc/server.py
 ```
 
 ## Quick Start
 
-### 1. Start the server
+### 1. Start the service
 
 ```bash
-# Simulation mode: start locomotion control + audio + upper-limb actions
+# Simulation mode, start locomotion control + audio + arm actions at the same time
 python3 unitree_server.py --sim --loco --audio --arm
 
-# Real robot mode: locomotion control only (modify network interface as needed)
+# Real-robot mode, locomotion control only (change the network interface as needed)
 # Must enter debug mode first
 python3 unitree_server.py --loco --interface eth0 --domain_id 0
 ```
 
-### 2. Command-line Arguments
+### 2. Command-line arguments
 
 | Argument | Default | Description |
 |------|--------|------|
 | `--domain_id` | `0` | DDS domain ID |
-| `--interface` | `lo` | Network interface connected to the robot |
-| `--sim` | OFF | Run `unitree_mujoco` simulation |
+| `--interface` | `lo` | Name of the network interface connected to the robot |
+| `--sim` | OFF | Run unitree_mujoco simulation |
 | `--robot` | `g1` | Robot model |
-| `--joystick` | OFF | Enable gamepad to emulate R3 |
-| `--loco` | OFF | Enable locomotion control service |
-| `--audio` | OFF | Enable audio playback service |
-| `--arm` | OFF | Enable upper-limb action service |
+| `--joystick` | OFF | Start using a gamepad to emulate R3 |
+| `--loco` | OFF | Start the locomotion control service |
+| `--audio` | OFF | Start the audio playback service |
+| `--arm` | OFF | Start the arm action service |
 
-### 3. Client Examples
+### 3. Gamepad control
 
-Clients connect to `unitree_server` using `unitree_sdk2` with `network_interface=lo, domain_id=1`.
+The gamepad service subscribes to the `rt/lowstate` topic to parse button combinations and maps the combinations to the corresponding service actions:
+
+Button combinations are expressed using DSL expressions, for example:
+
+| Combination | Action |
+| ---- | ---- |
+| `LT + Y` | Zero torque (`kInvalid`) |
+| `LT(2s) + B` | Passive mode (`kPassive`) |
+| `LT + up` | Fixed stand (`kFixStand`) |
+| `start.on_pressed` | 29-DOF walk/run (`kCpyWalkRun29dofs`) |
+| `up.on_pressed` / `down.on_pressed` | Volume +10 / -10 |
+| `X.on_pressed` | Execute arm action `shake hand` |
+
+### 4. Client examples
+
+Clients use unitree_sdk2 to connect to unitree_server via `network_interface=lo, domain_id=1`
 
 ```bash
-# Integrated test for G1 LocoClient, AudioClient, and G1ArmActionClient interfaces
+# Comprehensive tests of G1's LocoClient, AudioClient, G1ArmActionClient interfaces
 example/g1_sdk_test.ipynb
 
-# Keyboard robot control (Go2/G1 etc.; switch SportClient per script comments)
+# Keyboard control of the robot (Go2/G1, etc., switch SportClient according to the comments in the script)
 python3 example/ctrl_keyboard.py lo
 
-# Play WAV audio (requires 16kHz mono PCM)
+# Play WAV audio (requires 16 kHz mono PCM)
 python3 example/t_g1_play_wav.py lo example/test.wav
 ```
 
@@ -114,32 +132,29 @@ python3 example/t_g1_play_wav.py lo example/test.wav
 
 - **G1**
   - **Locomotion control** (`service: "loco"`)
-    - `GetFsmId`: Get FSM state
-    - `SetFsmId`: Switch FSM state
+    - `GetFsmId`: Get the FSM state
+    - `SetFsmId`: Switch the FSM state
       - Zero torque: 0
       - Damping: 1
       - Locked stand: 4
-      - Motion control mode: 500, 501, 801, 802
+      - Locomotion control mode: 500, 501, 801, 802
     - `SetVelocity`: Set forward / lateral / yaw velocity
     - `SetArmTask`: Set arm task (in development)
     - `SwitchToUserCtrl`: Switch to user control mode
-    - `SwitchToInternalCtrl`: Switch to internal motion control
+    - `SwitchToInternalCtrl`: Switch to internal locomotion control
   - **Audio** (`service: "audio"`)
-    - `PlayStream`: Stream and play PCM data
+    - `PlayStream`: Stream PCM data for playback
     - `PlayStop` / `GetVolume` / `SetVolume`
-  - **Upper-limb actions** (`in development` `service: "arm action"`)
+  - **Arm actions** (`in development` `service: "arm action"`)
     - `ExecuteAction` / `GetActionList` / `ExecuteCustomAction` / `StopCustomAction`
 - **Go2**
-  - **Motion control** (`service: "sport"`)
+  - **Locomotion control** (`service: "sport"`)
     - In development...
 
 For specific API IDs, see `unitree_sdk2py/{robot}/{loco,audio,arm}/*_api.py`.
 
-- G1 API reference: https://support.unitree.com/home/zh/G1_developer/services_interface
-- Go2 API reference: https://support.unitree.com/home/zh/developer/Motion_Services_Interface_V2.0
-
 ## Notes
 
-- `G1LocoServer` waits for `rt/lowstate` data before continuing. Make sure `unitree_mujoco` simulation is running or the network interface can reach the robot.
-- Audio playback uses system `aplay` to play 16kHz mono S16_LE PCM. `alsa-utils` is required.
-- In simulation mode, a MuJoCo viewer window will open. Exit the viewer or press `Ctrl+C` to stop the service.
+- `G1LocoServer` will wait for `rt/lowstate` data to arrive before continuing, so make sure the unitree_mujoco simulation is open or the network interface is connected to the robot.
+- Audio playback uses the system `aplay` to play 16 kHz mono S16_LE PCM, which requires `alsa-utils` to be installed.
+- Simulation mode will open a MuJoCo viewer window; exiting the viewer or pressing `Ctrl+C` will stop the service.

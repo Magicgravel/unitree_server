@@ -26,25 +26,27 @@ unitree_sdk(提供高层接口，客户端调用) <---> unitree_server(模拟PC1
 
 ```
 unitree_server/
-├── unitree_server.py            # 服务入口
+├── unitree_server.py   # 服务入口
 ├── robot/
-│   ├── common  # TODO
+│   ├── common          # 通用组件
 │   ├── g1/
-│   │   ├── loco/                    # 运动控制服务
-│   │   │   ├── g1_loco_server.py        #   RPC 服务端
-│   │   │   ├── motion.py                #   运动控制器 (MotionController / MoveController)
-│   │   │   ├── config.yaml              #   运动控制配置
-│   │   │   ├── fsm/                     #   有限状态机
-│   │   │   ├── states/                  #   FSM 状态 (零力矩 / 被动 / 固定姿态 / 行走)
-│   │   │   ├── common/                  #   仿真 / 实机底层通信、数据结构
-│   │   │   └── policy/                  #   运动策略 (ONNX + deploy 配置)
-│   │   ├── audio/                       # 语音服务
-│   │   └── arm/                         # 上肢动作服务（开发中）
+│   │   ├── wireless_controller/    # 手柄控制
+│   │   │   └── wireless_controller_server.py
+│   │   ├── loco/                   # 运动控制服务
+│   │   │   ├── g1_loco_server.py       #   RPC 服务端
+│   │   │   ├── motion.py               #   运动控制器 (MotionController / MoveController)
+│   │   │   ├── config.yaml             #   运动控制配置
+│   │   │   ├── fsm/                    #   有限状态机
+│   │   │   ├── states/                 #   FSM 状态 (零力矩 / 被动 / 固定姿态 / 行走)
+│   │   │   ├── common/                 #   仿真 / 实机底层通信、数据结构
+│   │   │   └── policy/                 #   运动策略 (ONNX + deploy 配置)
+│   │   ├── audio/                  # 语音服务
+│   │   └── arm/                    # 上肢动作服务（开发中）
 │   ├── go2/
-│   │   └── sport/                   # 运动控制服务（开发中）
+│   │   └── sport/                  # 运动控制服务（开发中）
 │   ├── ...
-├── example/                     # 客户端示例脚本
-└── unitree_mujoco/              # 仿真子模块 (git submodule)
+├── example/                    # 客户端示例脚本
+└── unitree_mujoco/             # 仿真子模块 (git submodule)
 ```
 
 ## 安装
@@ -96,7 +98,22 @@ python3 unitree_server.py --loco --interface eth0 --domain_id 0
 | `--audio` | OFF | 启动语音播放服务 |
 | `--arm` | OFF | 启动上肢动作服务 |
 
-### 3. 客户端示例
+### 3. 手柄控制
+
+手柄服务订阅 `rt/lowstate` 话题解析按键组合，并将组合映射到对应服务动作：
+
+按键组合使用 DSL 表达式，例如：
+
+| 组合 | 动作 |
+| ---- | ---- |
+| `LT + Y` | 零力矩 (`kInvalid`) |
+| `LT(2s) + B` | 被动模式 (`kPassive`) |
+| `LT + up` | 固定站立 (`kFixStand`) |
+| `start.on_pressed` | 29 自由度走/跑 (`kCpyWalkRun29dofs`) |
+| `up.on_pressed` / `down.on_pressed` | 音量 +10 / -10 |
+| `X.on_pressed` | 执行上肢动作 `shake hand` |
+
+### 4. 客户端示例
 
 客户端是用 unitree_sdk2 通过 `network_interface=lo, domain_id=1` 连接到 unitree_server
 
@@ -135,9 +152,6 @@ python3 example/t_g1_play_wav.py lo example/test.wav
     - 开发中...
 
 具体 API ID 见 `unitree_sdk2py/{robot}/{loco,audio,arm}/*_api.py`。
-
-- G1 API 说明：https://support.unitree.com/home/zh/G1_developer/services_interface
-- Go2 API 说明：https://support.unitree.com/home/zh/developer/Motion_Services_Interface_V2.0
 
 ## 注意事项
 
