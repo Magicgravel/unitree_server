@@ -21,8 +21,10 @@ class LocoMode(FSMState):
         self.num_joints: int = self.state_cmd.num_joints
         
         # Load the correct parameter and policy files for velocity control
-        param_file = os.path.join(policy_path, "velocity/v0/params/deploy.yaml")
-        policy_file = os.path.join(policy_path, "velocity/v0/exported/policy_v9.onnx")
+        # param_file = os.path.join(policy_path, "velocity/v0/params/deploy.yaml")
+        # policy_file = os.path.join(policy_path, "velocity/v0/exported/policy_v9.onnx")
+        param_file = os.path.join(policy_path, "velocity/v1/params/deploy.yaml")
+        policy_file = os.path.join(policy_path, "velocity/v1/exported/policy.onnx")
         
         # 1. Setup ONNX Inference Session
         self.sess = ort.InferenceSession(policy_file)
@@ -62,22 +64,27 @@ class LocoMode(FSMState):
         self.dof_pos_scale = np.array(obs_cfg["joint_pos_rel"]["scale"], dtype=np.float32)
         self.dof_vel_scale = np.array(obs_cfg["joint_vel_rel"]["scale"], dtype=np.float32)
         self.cmd_scale = np.array(obs_cfg["velocity_commands"]["scale"], dtype=np.float32)
+        self.phase_scale = np.array(obs_cfg["gait_phase"]["scale"], dtype=np.float32)
+        self.phase_period = obs_cfg["gait_phase"]["params"]["period"]
         
         # State variables
         self.last_action = np.zeros(self.num_actions, dtype=np.float32)
         self.action = np.zeros(self.num_actions, dtype=np.float32)
-        self.obs = np.zeros(96, dtype=np.float32)
+        self.obs = np.zeros(98, dtype=np.float32)  # Updated size to include phase
         self.cmd = np.zeros(3, dtype=np.float32)
         self.qj_obs = np.zeros(self.num_actions, dtype=np.float32)
         self.dqj_obs = np.zeros(self.num_actions, dtype=np.float32)
         self.gravity_orientation = np.zeros(3, dtype=np.float32)
         self.ang_vel = np.zeros(3, dtype=np.float32)
+        self.phase = np.zeros(2, dtype=np.float32)
+        self.episode_time = 0.0
         
         print("Locomotion policy initializing ...")
     
     
     def enter(self):
         self.start_time = time.time()
+        self.episode_time = 0.0
     
     
     def run(self):
@@ -102,7 +109,21 @@ class LocoMode(FSMState):
         self.cmd[1] = np.clip(joycmd[1], self.range_vely[0], self.range_vely[1])
         self.cmd[2] = np.clip(joycmd[2], self.range_velz[0], self.range_velz[1])
         
-        # 3. Process Joint States
+        # 3. Process Phase (gait phase for periodic locomotion)
+        # Calculate global phase: (0 to 1 normalized within period)
+        global_phase = (self.episode_time % self.phase_period) / self.phase_period
+        self.phase[0] = np.sin(global_phase * 2.0 * np.pi)
+        self.phase[1] = np.cos(global_phase * 2.0 * np.pi)
+        
+        # Reset phase when stopping (velocity command is near zero)
+        total_command = np.sqrt(joycmd[0]**2 + joycmd[1]**2) + np.abs(joycmd[2])
+        if total_command <= 0.1:
+            self.phase[:] = 0.0
+        
+        self.phase = self.phase * self.phase_scale
+        self.episode_time += self.dt
+        
+        # 4. Process Joint States
         for i, motor_idx in enumerate(self.joint2motor_idx):
             self.qj_obs[i] = self.qj[motor_idx]
             self.dqj_obs[i] = self.dqj[motor_idx]
@@ -113,12 +134,15 @@ class LocoMode(FSMState):
         self.cmd = self.cmd * self.cmd_scale
         
         # 4. Construct Observation Tensor
+        # Observation order: base_ang_vel(3) + projected_gravity(3) + velocity_commands(3) + gait_phase(2) + 
+        #                    joint_pos_rel(29) + joint_vel_rel(29) + last_action(29) = 98 total
         self.obs[:3] = self.ang_vel
         self.obs[3:6] = self.gravity_orientation
         self.obs[6:9] = self.cmd
-        self.obs[9: 9 + self.num_actions] = self.qj_obs
-        self.obs[9 + self.num_actions: 9 + self.num_actions * 2] = self.dqj_obs
-        self.obs[9 + self.num_actions * 2: 9 + self.num_actions * 3] = self.last_action
+        self.obs[9:11] = self.phase
+        self.obs[11: 11 + self.num_actions] = self.qj_obs
+        self.obs[11 + self.num_actions: 11 + self.num_actions * 2] = self.dqj_obs
+        self.obs[11 + self.num_actions * 2: 11 + self.num_actions * 3] = self.last_action
         
         obs_tensor = self.obs.reshape(1, -1).astype(np.float32)
         
