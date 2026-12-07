@@ -24,7 +24,7 @@ class LocoMode(FSMState):
         # param_file = os.path.join(policy_path, "velocity/v0/params/deploy.yaml")
         # policy_file = os.path.join(policy_path, "velocity/v0/exported/policy_v9.onnx")
         param_file = os.path.join(policy_path, "velocity/v1/params/deploy.yaml")
-        policy_file = os.path.join(policy_path, "velocity/v1/exported/policy.onnx")
+        policy_file = os.path.join(policy_path, "velocity/v1/exported/policy_18000.onnx")
         
         # 1. Setup ONNX Inference Session
         self.sess = ort.InferenceSession(policy_file)
