@@ -10,4 +10,4 @@ G1 Policy Source
 - velocity_23dof
   - user_1: unknown
   - v0: unknown
-- wbc: https://github.com/ccrpRepo/wbc_fsm/tree/main/model/wbc
+- wbc_fsm: https://github.com/ccrpRepo/wbc_fsm/tree/main/model/wbc

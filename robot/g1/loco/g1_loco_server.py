@@ -32,6 +32,7 @@ class FSM_ID:
     kWalkMotion = 500
     kWalkMotion3dofWaist = 501
     kHumanMimic2 = 503
+    kTeleop = 505
     kCpyRun29dofs = 801
     kCpyWalkRun29dofs = 802
     kUserLowcmd = 1000
@@ -52,6 +53,7 @@ FSM_ID_TO_STATE = {
     FSM_ID.kHumanMimic2: "loco",
     FSM_ID.kCpyRun29dofs: "loco",
     FSM_ID.kCpyWalkRun29dofs: "loco",
+    FSM_ID.kTeleop: "teleop_mode",
     FSM_ID.kUserLowcmd: "user_ctrl_mode",
     FSM_ID.kWjcgetup: "getup_mode",
 }
@@ -67,7 +69,10 @@ class G1LocoServer(Server):
         self._control_thread = None
 
         self._motion_controller = MotionController(context)
-
+        test_mode = context.get("test_mode", -1)
+        if test_mode != -1:
+            self._OnSetFsmId(json.dumps({"data": test_mode}))
+        
     def Init(self):
         self._SetApiVersion(LOCO_API_VERSION)
         self._RegistHandler(ROBOT_API_ID_LOCO_GET_FSM_ID, self._OnGetFsmId, False)

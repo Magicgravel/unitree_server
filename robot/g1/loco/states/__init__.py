@@ -9,6 +9,7 @@ from .loco_mode import LocoMode
 # from .loco_mode_wbc_fsm import LocoMode_wbc_fsm
 # from .jntm_motion import JntmMotion
 from .user_ctrl_mode import UserCtrlMode
+from .teleop_mode import TeleopMode
 # from .getup_mode import GetupMode
 
 mode_list: List[FSMState] = [
@@ -20,5 +21,6 @@ mode_list: List[FSMState] = [
     # LocoMode_wbc_fsm,
     # JntmMotion,
     UserCtrlMode,
+    TeleopMode,
     # GetupMode,
 ]

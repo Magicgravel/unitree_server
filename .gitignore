@@ -7,3 +7,4 @@
 venv
 .venv
 MUJOCO_LOG.TXT
+temp
