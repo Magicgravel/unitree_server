@@ -25,8 +25,11 @@ class FSM:
             self.next_state = fsm_state
         elif isinstance(fsm_state, str) and (fsm_state in self.state.keys()):
             self.next_state = self.state[fsm_state]
-        self.fsm_mode = CHANGE
-        print(f'FSM will change to {self.next_state.name}')
+        if self.current_state == self.next_state:
+            print(f'FSM is already in state {self.next_state.name}')
+        else:
+            self.fsm_mode = CHANGE
+            print(f'FSM will change to {self.next_state.name}')
     
     def run(self):
         if self.fsm_mode == NORMAL:

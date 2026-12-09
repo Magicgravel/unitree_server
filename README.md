@@ -78,11 +78,11 @@ sed -i 's/^\(\s*\)self\.__apiBinarySet = {}\s*$/\1self.__apiBinarySet = set()/' 
 
 ```bash
 # 仿真模式，同时启动运动控制 + 语音 + 上肢动作
-python3 unitree_server.py --sim --loco --audio --arm
+python3 unitree_server.py --sim 1 --loco 1 --audio 1 --arm 1
 
 # 实机模式，仅运动控制（网卡按实际修改）
 # 需先进调试模式
-python3 unitree_server.py --loco --interface eth0 --domain_id 0
+python3 unitree_server.py --loco 1 --interface eth0 --domain_id 0
 ```
 
 ### 2. 命令行参数

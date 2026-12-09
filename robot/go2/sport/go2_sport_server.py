@@ -86,6 +86,10 @@ class Go2SportServer(Server):
         self._control_thread = None
         
         self._motion_controller = MotionController(context)
+        test_mode = context.get("test_mode", -1)
+        if test_mode != -1:
+            state_name = FSM_ID_TO_STATE.get(test_mode, "zero_torque")
+            self._motion_controller.fsm_controller.change(state_name)
     
     def Init(self):
         self._SetApiVersion(SPORT_API_VERSION)

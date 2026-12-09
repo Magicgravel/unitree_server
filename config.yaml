@@ -1,5 +1,6 @@
-# Robot selection
-robot: "g1"                   # Options: "g1", "go2", "r1"
+# Robot or scene selection
+robot: "g1"                   # Options: "g1", "go2"
+scene: ""                     # Custom scene file name
 
 # DDS Communication
 domain_id: 1                  # DDS domain ID
